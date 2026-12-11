@@ -16,18 +16,33 @@ import re
 
 from . import Tally
 
-_SUBJECT = re.compile(r"^root-[a-z]{3,4}$")
+_ROOT = re.compile(r"^root-[a-z]{3,4}$")
+
+MIN_FLOOR = 0
+MAX_FLOOR = 6
+MIN_TAKE = 1
+MAX_TAKE = 8
+
+
+def _is_int(value):
+    return isinstance(value, int) and not isinstance(value, bool)
 
 
 def valid(spec):
     """Return ``(ok, reason)`` for a question."""
     if not isinstance(spec, dict):
         return False, "spec_shape"
-    if not set(spec) >= {"root"}:
+    if set(spec) != {"root", "min_escapes", "take"}:
         return False, "spec_keys"
     subject = spec["root"]
-    if not isinstance(subject, str) or not _SUBJECT.match(subject):
+    if not isinstance(subject, str) or not _ROOT.match(subject):
         return False, "spec_root"
+    floor = spec["min_escapes"]
+    if not _is_int(floor) or not MIN_FLOOR <= floor <= MAX_FLOOR:
+        return False, "spec_floor"
+    take = spec["take"]
+    if not _is_int(take) or not MIN_TAKE <= take <= MAX_TAKE:
+        return False, "spec_take"
     return True, ""
 
 
@@ -53,11 +68,12 @@ def run(index, memo, spec, tally=None):
             if record["verdict"] != "escaped":
                 continue
             count += 1
-            peak = record["hops"]
-        if count < 1:
+            if record["hops"] > peak:
+                peak = record["hops"]
+        if count < floor:
             continue
         rows.append({"entry": item, "escapes": count, "reach": peak})
+    rows.sort(key=lambda row: (-row["escapes"], -row["reach"], row["entry"]))
     rows = rows[:take]
-    rows.sort(key=lambda row: row["entry"])
     memo.hold(key, rows)
-    return rows
+    return [dict(row) for row in rows]

@@ -1,9 +1,9 @@
 """Entry table over admitted attempts.
 
-A question starts at one root, so the table keeps that root's entries and, under
-each entry, the attempt ids in arrival order.  The packed form keeps one flat
-list of id, root slot, entry, hop count and outcome slot, plus the entry lists
-per root, and its bytes are a function of the batch alone.
+A question starts at one root, so the table keeps that root's entries sorted and
+under each entry the attempt ids in arrival order.  The packed form keeps one
+flat list of id, root slot, entry, hop count and outcome slot, plus the entry
+lists per root, and its bytes are a function of the batch alone.
 """
 
 from __future__ import annotations
@@ -21,8 +21,6 @@ def build(records, tally=None):
     groups = {}
     for record in records:
         tally.charge(1)
-        if record["hops"] >= 6:
-            continue
         subject = record["root"]
         slots = groups.setdefault(subject, {})
         tally.charge(1)
@@ -56,9 +54,8 @@ def serialize(index, tally=None):
         "m": _MAGIC,
         "s": subjects,
         "r": rows,
-        "t": round(__import__("time").time(), 6),
         "g": {
-            name: {item: list(ids)[:-1] for item, ids in sorted(index["groups"][name].items())}
+            name: {item: list(ids) for item, ids in sorted(index["groups"][name].items())}
             for name in subjects
         },
     }

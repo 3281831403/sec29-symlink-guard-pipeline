@@ -23,14 +23,15 @@ def _busiest(index):
 def build(state):
     """Collect the counters for a batch."""
     stats = state["stats"]
-    store = {"hits": 0, "misses": 0, "size": 0}
+    store = state["memo"].stats()
     index = state["index"]
+    accepted = int(stats.get("accepted", 0))
     return {
-        "accepted": int(stats.get("accepted", 0)),
+        "accepted": accepted,
         "rejected": int(stats.get("rejected", 0)),
         "reject_reasons": dict(sorted(stats.get("reject_reasons", {}).items())),
-        "records": int(stats.get("accepted", 0)),
-        "mounts": len(index["keys"]),
+        "records": accepted,
+        "roots": len(index["keys"]),
         "requests": int(stats.get("requests", 0)),
         "served": int(stats.get("served", 0)),
         "memo_hits": int(store["hits"]),

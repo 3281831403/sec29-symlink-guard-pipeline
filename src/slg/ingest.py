@@ -37,11 +37,14 @@ def read(lines, tally=None):
         if not _SUBJECT.match(subject):
             refuse("bad_root")
             continue
+        if not _ITEM.match(item):
+            refuse("bad_item")
+            continue
         if not metric_text.isdigit():
             refuse("bad_hops")
             continue
         metric = int(metric_text)
-        if metric < 0 or metric > 6:
+        if metric < 1 or metric > 6:
             refuse("bad_hops")
             continue
         if verdict not in OUTCOMES:

@@ -1,7 +1,8 @@
 """Bounded store for answered row lists.
 
 Keys are the triple a caller asks with.  A stored list never leaves the store by
-reference: take and hold both copy.
+reference: take and hold both copy, so a caller that mutates what it got cannot
+touch the next answer.
 """
 
 from __future__ import annotations
@@ -22,7 +23,7 @@ class Memo:
         if key in self._items:
             self.hits += 1
             self._items.move_to_end(key)
-            return self._items[key]
+            return [dict(row) for row in self._items[key]]
         self.misses += 1
         return None
 
@@ -31,7 +32,9 @@ class Memo:
             return
         if key in self._items:
             self._items.move_to_end(key)
-        self._items[key] = rows
+        self._items[key] = [dict(row) for row in rows]
+        while len(self._items) > self.capacity:
+            self._items.popitem(last=False)
 
     def stats(self):
         return {"hits": self.hits, "misses": self.misses, "size": len(self._items)}

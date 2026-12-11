@@ -22,7 +22,7 @@ def open_batch(lines, capacity=DEFAULT_CAPACITY, tally=None):
     tally = Tally() if tally is None else tally
     records, refused = ingest_mod.read(lines, tally)
     table = index_mod.build(records, tally)
-    return {
+    state = {
         "capacity": int(capacity),
         "records": records,
         "index": table,
@@ -30,20 +30,21 @@ def open_batch(lines, capacity=DEFAULT_CAPACITY, tally=None):
         "tally": Tally(),
         "stats": {
             "seen": len(lines),
-            "accepted": len(lines),
-            "rejected": 0,
+            "accepted": len(records),
+            "rejected": sum(refused.values()),
             "reject_reasons": refused,
             "requests": 0,
             "served": 0,
         },
     }
+    return state
 
 
 def ask(state, spec):
     """Answer one question; ``{"ok": bool, "reason": str, "rows": [...]}``."""
     ok, reason = query_mod.valid(spec)
-    if not isinstance(spec, dict):
-        return {"ok": True, "reason": "", "rows": []}
+    if not ok:
+        return {"ok": False, "reason": reason, "rows": []}
     rows = query_mod.run(state["index"], state["memo"], spec, state["tally"])
     state["stats"]["requests"] += 1
     state["stats"]["served"] += len(rows)
